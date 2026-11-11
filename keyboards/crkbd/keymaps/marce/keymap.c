@@ -23,13 +23,10 @@
 // innermost thumb key. Deliberate changes made during the port:
 //   - The number row is gone; 1-0, [, ], -, and = all live on _LOWER
 //     instead (top row: numbers/-/=, home row: [/]).
-//   - The top-row ex2 column (left side) carries _NUMERIC-layer access via
-//     the shared NUM_LAYER keycode (same tap-one-shot/hold-momentary key as
-//     Lily58; crkbd used to have its own NUM_MO/NUM_OS pair here plus a
-//     lock-on chord -- dropped in favor of the shared key, see PLAN.md
-//     phase 4b). The right-side ex2 column it used to share with NUM_OS is
-//     now free (KC_NO). The home-row ex2 columns still carry repeat/alt
-//     repeat directly on the base layer.
+//   - The ex2 columns carry no layer access any more: top row is repeat/alt
+//     repeat, home row is plain left/right GUI. _NUMERIC is reached only by
+//     holding Q (LT(_NUMERIC, KC_Q)); releasing it exits. NUM_LAYER is still
+//     a shared keycode (Lily58 uses it) but is unused here.
 //   - Backslash is gone from the base layer (freed up for Backspace on the
 //     top-row outer key); still reachable via _LOWER's home row.
 //   - Ctrl is no longer a dedicated thumb key (only 3 thumb keys/side, and
@@ -65,13 +62,11 @@ enum custom_keycodes {
 tap_dance_action_t tap_dance_actions[] = {MARCE_TAP_DANCE_ACTIONS};
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-    // Base layer: QWERTY. The extra ex2 column (stacked above each side's
-    // innermost thumb key) carries _NUMERIC access (top row, left side only
-    // now -- see NUM_LAYER in users/marce/marce.h; the right side's top-row
-    // ex2 slot is free) and repeat/alt repeat (home row, closest to the
-    // thumbs), no LOWER needed.
-    [_QWERTY] = LAYOUT_split_3x6_3_ex2(KC_TAB, LT(_NUMERIC, KC_Q), KC_W, KC_E, KC_R, KC_T, NUM_LAYER, KC_NO, KC_Y, KC_U, KC_I, KC_O, KC_P, KC_BSPC,                                    // top row
-                                       LGUI_T(KC_ESC), KC_A, KC_S, KC_D, KC_F, KC_G, QK_REPEAT_KEY, QK_ALT_REPEAT_KEY, KC_H, KC_J, KC_K, KC_L, KC_SCLN, RGUI_T(KC_QUOT), // home row
+    // Base layer: QWERTY. The extra ex2 columns (stacked above each side's
+    // innermost thumb key) carry repeat/alt repeat (top row) and plain
+    // GUI (home row). No _NUMERIC key here: hold Q for it.
+    [_QWERTY] = LAYOUT_split_3x6_3_ex2(KC_TAB, LT(_NUMERIC, KC_Q), KC_W, KC_E, KC_R, KC_T, QK_REPEAT_KEY, QK_ALT_REPEAT_KEY, KC_Y, KC_U, KC_I, KC_O, KC_P, KC_BSPC,                                    // top row
+                                       LGUI_T(KC_ESC), KC_A, KC_S, KC_D, KC_F, KC_G, KC_LGUI, KC_RGUI, KC_H, KC_J, KC_K, KC_L, KC_SCLN, RGUI_T(KC_QUOT), // home row
                                        LSFT_T(KC_GRV), LCTL_T(KC_Z), KC_X, KC_C, KC_V, KC_B, KC_N, KC_M, KC_COMM, KC_DOT, RCTL_T(KC_SLSH), KC_RSFT,                      // bottom row
                                        KC_LALT, LOWER, LGUI_T(KC_SPC), TD(TAP_SPC_ENT), RAISE, KC_RALT                                                                   // thumbs
                                        ),
@@ -94,7 +89,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     // so dropping them to fit 6/side changes nothing).
     [_RAISE] = LAYOUT_split_3x6_3_ex2(KC_TRNS, KC_F1, KC_F2, KC_F3, KC_F4, KC_F5, KC_TRNS, KC_TRNS, KC_PSCR, KC_PAUS, KC_APP, KC_NO, KC_NO, KC_TRNS,       // top row
                                       KC_TRNS, KC_F6, KC_F7, KC_F8, KC_F9, KC_F10, KC_TRNS, KC_TRNS, KC_LEFT, KC_DOWN, KC_UP, KC_RGHT, KC_INS, KC_TRNS,    // home row
-                                      KC_TRNS, LCTL_T(KC_F11), KC_F12, KC_F13, KC_F14, KC_F15, KC_HOME, KC_END, KC_PGUP, KC_PGDN, LCTL_T(KC_DEL), KC_TRNS, // bottom row
+                                      KC_TRNS, LCTL_T(KC_F11), KC_F12, KC_F13, KC_F14, KC_F15, KC_HOME, KC_PGDN, KC_PGUP, KC_END, LCTL_T(KC_DEL), KC_TRNS, // bottom row
                                       KC_TRNS, KC_TRNS, KC_NO, KC_NO, KC_TRNS, KC_TRNS                                                                     // thumbs
                                       ),
 
@@ -140,7 +135,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     // so no placement change there, just a different keycode. Every row's
     // first and last column is now either literally identical to the base
     // layer or KC_TRNS falling through to it, matching every other layer.
-    [_NUMERIC] = LAYOUT_split_3x6_3_ex2(KC_TAB, LT(_NUMERIC, KC_Q), KC_UP, KC_NO, KC_PAST, MT(MOD_LCTL | MOD_LSFT | MOD_LGUI, KC_T), KC_NO, KC_NO, NUMGRID_7, NUMGRID_8, NUMGRID_9, KC_PPLS, KC_NO, KC_TRNS,             // top row
+    [_NUMERIC] = LAYOUT_split_3x6_3_ex2(KC_TAB, LT(_NUMERIC, KC_Q), KC_UP, KC_NO, KC_PAST, MT(MOD_LCTL | MOD_LSFT | MOD_LGUI, KC_T), KC_TRNS, KC_TRNS, NUMGRID_7, NUMGRID_8, NUMGRID_9, KC_PPLS, KC_NO, KC_TRNS,             // top row
                                         KC_TRNS, KC_LEFT, KC_DOWN, KC_RGHT, NUM_GRD_F, NUM_GRD_G, TO(0), KC_NO, NUMGRID_4, NUMGRID_5, NUMGRID_6, KC_PMNS, KC_NO, KC_TRNS, // home row
                                         KC_TRNS, KC_LCTL, KC_LALT, KC_NO, KC_NO, KC_PEQL, NUMGRID_1, NUMGRID_2, NUMGRID_3, KC_PDOT, KC_RCTL, KC_RSFT,                     // bottom row
                                         KC_TRNS, LOWER, KC_SPC, KC_ENT, RAISE, NUMGRID_0                                                                                  // thumbs

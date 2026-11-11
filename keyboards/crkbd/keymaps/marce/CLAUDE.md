@@ -21,8 +21,8 @@ Build: `qmk compile -kb crkbd/rev4_1/standard -km marce`. No tests; verify by bu
 | backslash on base top row | gone from base; on `_LOWER` home row |
 | dedicated Ctrl thumb key | Ctrl is a mod-tap on Z and `/` (and `CW_CTL` on `_LOWER`) |
 | 4 thumb keys/side | 3: Alt, LOWER, Space/Enter tap dance, RAISE, AltGr |
-| `NUM_LAYER` on a bottom-row key | same shared `NUM_LAYER` keycode, on the top-row left ex2 column (the right ex2 slot it used to share with `NUM_OS` is now free) |
-| bottom-row innermost extra column | ex2 columns above the inner thumb keys: NUM_LAYER (top, left only), repeat/alt-repeat (home) |
+| `NUM_LAYER` on a bottom-row key | gone; `_NUMERIC` is reached only by holding Q (`LT(_NUMERIC, KC_Q)`). Shared `NUM_LAYER` keycode is unused on Corne |
+| bottom-row innermost extra column | ex2 columns above the inner thumb keys: repeat/alt-repeat (top), plain LGUI/RGUI (home) |
 | `NUMGRID_*` F/G overlay on `_NUMERIC` | ported (PLAN.md phase 4b): grid maps 1:1 onto the old `KC_P1..9` spots, F/G onto the home row's operator column (`KC_PAST` moved up to the top row) |
 | Z/X/Slash/Dot mod-taps | only Z and Slash are mod-taps |
 
