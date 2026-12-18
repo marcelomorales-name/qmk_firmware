@@ -1,20 +1,15 @@
 #!/usr/bin/env bash
-# Compile and flash this keymap.
-#
-# Compiling needs avr-gcc/avr-libc, which only live in the archlinux-latest
-# toolbox (with /usr/avr/{include,lib} symlinked to avr-libc's actual
-# /usr/lib/avr/{include,lib} -- see CLAUDE.md history). Flashing must happen
-# on the HOST: the toolbox's rootless user namespace can't see the real
-# owner/group of /dev/ttyACM0 (it shows up as nobody:nobody), so avrdude
-# inside the toolbox can never write to it.
+# Compile and flash this keymap, natively on the host (qmk + avr-gcc + avrdude
+# come from pacman; no toolbox). The qmk package's udev rules
+# (/usr/lib/udev/rules.d/50-qmk.rules) tag the Caterina bootloader device
+# `uaccess`, so the logged-in user can write /dev/ttyACM0 without sudo or a group.
 set -euo pipefail
 
 KEYBOARD="lily58/rev1"
 KEYMAP="marce"
-REPO_ROOT="/var/home/marcelo/ghq/github.com/marcelomorales-name/qmk_firmware"
+REPO_ROOT="$(git -C "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)"
 HEX_FILE="${REPO_ROOT}/lily58_rev1_marce.hex"
 DEVICE="/dev/ttyACM0"
-TOOLBOX_CONTAINER="archlinux-latest"
 WAIT_TIMEOUT=120 # seconds to wait for the device to appear
 
 skip_compile=0
@@ -29,11 +24,8 @@ for arg in "$@"; do
 done
 
 if [ "$skip_compile" -eq 0 ]; then
-    echo "==> Compiling ${KEYBOARD}:${KEYMAP} in the ${TOOLBOX_CONTAINER} toolbox..."
-    toolbox run -c "$TOOLBOX_CONTAINER" bash -c "
-        cd '${REPO_ROOT}' &&
-        qmk compile -kb '${KEYBOARD}' -km '${KEYMAP}' -e EXTRAFLAGS='-Wno-error=unused-but-set-variable'
-    "
+    echo "==> Compiling ${KEYBOARD}:${KEYMAP}..."
+    (cd "$REPO_ROOT" && qmk compile -kb "$KEYBOARD" -km "$KEYMAP")
 fi
 
 if [ ! -f "$HEX_FILE" ]; then
@@ -46,9 +38,9 @@ echo "    (hold LOWER+RAISE and tap QK_BOOT, or double-tap the reset button)."
 
 max_ticks=$((WAIT_TIMEOUT * 5))
 ticks=0
-until [ -e "$DEVICE" ]; do
+until [ -w "$DEVICE" ]; do
     if [ "$ticks" -ge "$max_ticks" ]; then
-        echo "Error: timed out waiting for ${DEVICE} to appear." >&2
+        echo "Error: timed out waiting for ${DEVICE} to appear and become writable (is /usr/lib/udev/rules.d/50-qmk.rules installed?)." >&2
         exit 1
     fi
     sleep 0.2
@@ -58,4 +50,4 @@ done
 echo
 echo "==> Device detected, flashing..."
 
-sg dialout -c "avrdude -c avr109 -p atmega32u4 -P '${DEVICE}' -b 57600 -D -U flash:w:'${HEX_FILE}':i"
+avrdude -c avr109 -p atmega32u4 -P "$DEVICE" -b 57600 -D -U "flash:w:${HEX_FILE}:i"

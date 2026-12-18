@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-# Compile and flash this keymap.
-#
-# Compiling needs the ARM toolchain, which only lives in the archlinux-latest
-# toolbox. Flashing is simpler than Lily58's AVR board: this is RP2040, so
-# putting it in bootloader mode makes it mount as a plain USB mass-storage
-# drive (RPI-RP2) and "flashing" is just copying the .uf2 onto it -- no
-# avrdude, no serial device permissions. It still has to happen on the HOST
-# though: the toolbox has its own private /run/media (an empty tmpfs, not a
-# bind mount of the host's), so it can never see the drive appear.
+# Compile and flash this keymap, natively on the host (qmk + arm-none-eabi-gcc
+# come from pacman; no toolbox). This is RP2040: putting it in bootloader mode
+# makes it mount as a plain USB mass-storage drive (RPI-RP2) and "flashing" is
+# just copying the .uf2 onto it -- no avrdude, no serial device permissions.
 set -euo pipefail
 
 KEYBOARD="crkbd/rev4_1/standard"
 KEYMAP="marce"
-REPO_ROOT="/var/home/marcelo/ghq/github.com/marcelomorales-name/qmk_firmware"
+REPO_ROOT="$(git -C "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)"
 UF2_FILE="${REPO_ROOT}/crkbd_rev4_1_standard_marce.uf2"
-TOOLBOX_CONTAINER="archlinux-latest"
 WAIT_TIMEOUT=120 # seconds to wait for the drive to appear
 
 skip_compile=0
@@ -29,11 +23,8 @@ for arg in "$@"; do
 done
 
 if [ "$skip_compile" -eq 0 ]; then
-    echo "==> Compiling ${KEYBOARD}:${KEYMAP} in the ${TOOLBOX_CONTAINER} toolbox..."
-    toolbox run -c "$TOOLBOX_CONTAINER" bash -c "
-        cd '${REPO_ROOT}' &&
-        qmk compile -kb '${KEYBOARD}' -km '${KEYMAP}'
-    "
+    echo "==> Compiling ${KEYBOARD}:${KEYMAP}..."
+    (cd "$REPO_ROOT" && qmk compile -kb "$KEYBOARD" -km "$KEYMAP")
 fi
 
 if [ ! -f "$UF2_FILE" ]; then
@@ -61,8 +52,8 @@ done
 echo
 echo "==> Drive detected at ${device}"
 
-# This system doesn't auto-mount the drive, so mount it ourselves. If a
-# previous run already mounted it (and it wasn't ejected), reuse that.
+# Mount the drive ourselves via udisks (no root needed). If it is already
+# mounted (auto-mounted, or a previous run didn't eject it), reuse that.
 existing_mount=$(lsblk -no MOUNTPOINT "$device")
 if [ -n "$existing_mount" ]; then
     mount_path="$existing_mount"
